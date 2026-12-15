@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Para Ari ❤️</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-dark: #0f0711;
+      --bg-gradient: radial-gradient(circle at 50% 20%, #2a0e24 0%, #140814 55%, #09040a 100%);
+      --card-bg: rgba(255, 255, 255, 0.05);
+      --card-border: rgba(255, 182, 203, 0.22);
+      --primary: #ff4d79;
+      --primary-glow: rgba(255, 77, 121, 0.45);
+      --secondary: #ffb3c6;
+      --text-main: #fff5f7;
+      --text-muted: #e3c4cc;
+      --font-serif: 'Cormorant Garamond', Georgia, serif;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      overflow-x: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      padding: 1.5rem;
+    }
+
+    /* Canvas de partículas y lluvia de corazones */
+    #hearts-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Botón flotante de control de música */
+    .music-toggle {
+      position: fixed;
+      top: 1.25rem;
+      right: 1.25rem;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--card-border);
+      color: var(--text-main);
+      padding: 0.55rem 0.95rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      gap: 0.45rem;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .music-toggle:hover {
+      background: rgba(255, 77, 121, 0.2);
+      transform: translateY(-2px);
+    }
+
+    /* Contenedor principal */
+    .stage {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 680px;
+      margin: auto;
+    }
+
+    /* --- VISTA 1: SOBRE / CARTA INICIAL --- */
+    .envelope-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      min-height: 75vh;
+      animation: fadeIn 1s ease forwards;
+    }
+
+    .envelope-wrapper {
+      position: relative;
+      width: 300px;
+      height: 205px;
+      background: linear-gradient(145deg, #ff5e86, #d62856);
+      border-radius: 14px;
+      box-shadow: 0 24px 60px rgba(214, 40, 86, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.2) inset;
+      cursor: pointer;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    .envelope-wrapper:hover {
+      transform: translateY(-8px) scale(1.03);
+      box-shadow: 0 30px 75px rgba(255, 77, 121, 0.6);
+    }
+
+    /* Solapa del sobre */
+    .envelope-flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 0;
+      height: 0;
+      border-left: 150px solid transparent;
+      border-right: 150px solid transparent;
+      border-top: 112px solid #b81d46;
+      border-top-left-radius: 14px;
+      border-top-right-radius: 14px;
+      transform-origin: top;
+      transition: transform 0.6s ease;
+      z-index: 3;
+    }
+
+    .envelope-wrapper.open .envelope-flap {
+      transform: rotateX(180deg);
+    }
+
+    .wax-seal {
+      position: relative;
+      z-index: 4;
+      width: 64px;
+      height: 64px;
+      background: #fff0f4;
+      color: #d62856;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.75rem;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+      animation: pulseSeal 2s infinite;
+    }
+
+    .envelope-label {
+      margin-top: 1.75rem;
+      font-size: 1.1rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--secondary);
+      background: rgba(255, 255, 255, 0.06);
+      padding: 0.6rem 1.4rem;
+      border-radius: 999px;
+      border: 1px solid var(--card-border);
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .envelope-label:hover {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    /* --- VISTA 2 & 3: TARJETAS DE LECTURA --- */
+    .letter-card {
+      display: none;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      padding: clamp(1.75rem, 4vw, 3rem);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.55);
+      animation: riseUp 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .letter-card.active {
+      display: block;
+    }
+
+    .tag-pill {
+      display: inline-block;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--secondary);
+      background: rgba(255, 77, 121, 0.14);
+      border: 1px solid rgba(255, 77, 121, 0.3);
+      padding: 0.35rem 0.9rem;
+      border-radius: 999px;
+      margin-bottom: 1.1rem;
+    }
+
+    h1, h2 {
+      font-family: var(--font-serif);
+      font-size: clamp(2.1rem, 5vw, 3rem);
+      line-height: 1.15;
+      color: #ffffff;
+      margin-bottom: 1.35rem;
+      font-weight: 700;
+    }
+
+    h1 span, h2 span {
+      color: var(--primary);
+      font-style: italic;
+    }
+
+    .poem-body p {
+      font-size: clamp(1.02rem, 2.2vw, 1.12rem);
+      line-height: 1.8;
+      color: var(--text-muted);
+      margin-bottom: 1.2rem;
+    }
+
+    .poem-body p strong {
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .highlight-quote {
+      border-left: 3px solid var(--primary);
+      padding-left: 1.1rem;
+      margin: 1.5rem 0;
+      font-family: var(--font-serif);
+      font-size: clamp(1.3rem, 3vw, 1.55rem);
+      font-style: italic;
+      color: #ffe3ea;
+      line-height: 1.45;
+    }
+
+    /* Botones */
+    .actions {
+      margin-top: 2rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      justify-content: center;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 999px;
+      padding: 0.95rem 2rem;
+      font-family: var(--font-sans);
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, background 0.25s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #ff4d79 0%, #d92656 100%);
+      color: #fff;
+      box-shadow: 0 10px 28px var(--primary-glow);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-3px) scale(1.02);
+      box-shadow: 0 14px 36px rgba(255, 77, 121, 0.65);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-muted);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+    }
+
+    /* Respuesta final (Sí / No) */
+    .final-response {
+      display: none;
+      margin-top: 1.8rem;
+      padding: 1.6rem;
+      border-radius: 18px;
+      text-align: center;
+      animation: riseUp 0.6s ease forwards;
+    }
+
+    .final-response.yes-state {
+      display: block;
+      background: linear-gradient(145deg, rgba(255, 77, 121, 0.22), rgba(217, 38, 86, 0.12));
+      border: 1px solid rgba(255, 122, 156, 0.45);
+    }
+
+    .final-response.no-state {
+      display: block;
+      background: rgba(30, 35, 50, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+    }
+
+    .final-response h3 {
+      font-family: var(--font-serif);
+      font-size: 1.9rem;
+      margin-bottom: 0.65rem;
+      color: #fff;
+    }
+
+    .final-response p {
+      font-size: 1.05rem;
+      line-height: 1.7;
+      color: #f8dce3;
+    }
+
+    .sad-mode {
+      filter: saturate(0.35) brightness(0.82);
+      transition: filter 1s ease;
+    }
+
+    @keyframes pulseSeal {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes riseUp {
+      from { opacity: 0; transform: translateY(24px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Audio de fondo -->
+  <audio id="bg-music" src="cancion.mp3" loop preload="auto"></audio>
+
+  <!-- Botón de audio -->
+  <button id="music-btn" class="music-toggle" aria-label="Controlar música">
+    <span id="music-icon">🎵</span>
+    <span id="music-text">Sonando</span>
+  </button>
+
+  <!-- Lluvia y explosiones de corazones -->
+  <canvas id="hearts-canvas"></canvas>
+
+  <main class="stage">
+    <!-- PASO 1: CARTA INICIAL -->
+    <section id="step-envelope" class="envelope-screen">
+      <div class="envelope-wrapper" id="envelope-box" role="button" tabindex="0" aria-label="Abrir carta">
+        <div class="envelope-flap"></div>
+        <div class="wax-seal">❤️</div>
+      </div>
+      <button class="envelope-label" id="open-btn">Click aquí ✨</button>
+    </section>
+
+    <!-- PASO 2: PRIMER POEMA / CARTA -->
+    <section id="step-poem" class="letter-card">
+      <span class="tag-pill">Nuestra ruta juntos</span>
+      <h1>Ari <span>hermosa</span>,</h1>
+
+      <div class="poem-body">
+        <p>
+          Así empieza lo nuestro. Ninguno de los dos imaginó llegar hasta este punto, y aunque tal vez soñaba con preparar algo todavía más grande, las mejores historias siempre nacen de un primer paso sincero.
+        </p>
+        <p>
+          Sé que te da miedo volver a confiar en alguien y abrirle la puerta a una relación. No te pido que borres tus dudas de un día para otro; solo te pido que, como hablamos, nos animemos a jugarnos ese último cartucho juntos.
+        </p>
+        <p>
+          Quiero estar para ti en lo simple y en lo importante. Cada vez que entramos a jugar, en esas llamadas donde se nos pasa la hora sin darnos cuenta, y en cada día en el que te sientas cansada o necesites a alguien de tu lado.
+        </p>
+        <div class="highlight-quote">
+          “Eres mi motivación para mejorar cada partida, para ser tu dúo pro y subir juntos en los rankeds… pero sobre todo, para ganarnos la vida juntos.”
+        </div>
+        <p>
+          Esto es apenas el comienzo de todo lo que quiero decirte y demostrarte de ahora en adelante.
+        </p>
+      </div>
+
+      <div class="actions">
+        <button id="next-story-btn" class="btn btn-primary">
+          Aquí empieza una bonita historia 💖
+        </button>
+      </div>
+    </section>
+
+    <!-- PASO 3: DECLARACIÓN FINAL -->
+    <section id="step-proposal" class="letter-card">
+      <span class="tag-pill">De corazón a corazón</span>
+      <h2>Un solo equipo, <span>tú y yo</span></h2>
+
+      <div class="poem-body">
+        <p>
+          Cuando estamos en llamada o compartiendo partida, siento que el mundo allá afuera se apaga un rato y todo tiene sentido. No busco algo perfecto ni promesas vacías; busco construir algo real contigo, cuidarte, hacerte reír y celebrar cada victoria a tu lado.
+        </p>
+        <p>
+          Me gustas por cómo eres, por tu forma de ver las cosas y por la paz que me das incluso en medio del caos. Hoy quiero dejar de ser solo tu compañero de equipo para convertirme en la persona que te elija todos los días.
+        </p>
+        <div class="highlight-quote">
+          Ari, ¿me das el honor de ser tu novio y empezar esta historia juntos?
+        </div>
+      </div>
+
+      <div class="actions" id="decision-buttons">
+        <button id="yes-btn" class="btn btn-primary">Sí, acepto ❤️</button>
+        <button id="no-btn" class="btn btn-secondary">No acepto 💔</button>
+      </div>
+
+      <div id="final-message" class="final-response"></div>
+    </section>
+  </main>
+
+  <script>
+    // --- 1. GESTIÓN DE AUDIO ---
+    const audio = document.getElementById('bg-music');
+    const musicBtn = document.getElementById('music-btn');
+    const musicIcon = document.getElementById('music-icon');
+    const musicText = document.getElementById('music-text');
+    let isPlaying = false;
+
+    function playMusic() {
+      audio.volume = 0.75;
+      audio.play().then(() => {
+        isPlaying = true;
+        musicBtn.style.display = 'inline-flex';
+        musicIcon.textContent = '🎵';
+        musicText.textContent = 'Sonando';
+      }).catch(() => {
+        // Si el archivo no existe aún o requiere otro toque
+        musicBtn.style.display = 'inline-flex';
+        musicIcon.textContent = '🔇';
+        musicText.textContent = 'Activar música';
+      });
+    }
+
+    musicBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (isPlaying) {
+        audio.pause();
+        isPlaying = false;
+        musicIcon.textContent = '🔇';
+        musicText.textContent = 'Pausado';
+      } else {
+        playMusic();
+      }
+    });
+
+    // --- 2. MOTOR DE CORAZONES (LLUVIA + EXPLOSIONES AL CLIC) ---
+    const canvas = document.getElementById('hearts-canvas');
+    const ctx = canvas.getContext('2d');
+    let width = canvas.width = window.innerWidth;
+    let height = canvas.height = window.innerHeight;
+
+    window.addEventListener('resize', () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    });
+
+    const particles = [];
+    let rainMode = 'normal'; // 'normal' | 'intense' | 'sad'
+
+    const heartColors = ['#ff4d79', '#ff7597', '#ffb3c6', '#ff1e56', '#ffd1dc'];
+    const sadColors = ['#64748b', '#94a3b8', '#475569'];
+
+    class HeartParticle {
+      constructor(x, y, isBurst = false) {
+        this.x = x ?? Math.random() * width;
+        this.y = y ?? -20;
+        this.isBurst = isBurst;
+        this.size = isBurst ? (Math.random() * 14 + 10) : (Math.random() * 11 + 7);
+
+        if (isBurst) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = Math.random() * 7 + 2.5;
+          this.vx = Math.cos(angle) * speed;
+          this.vy = Math.sin(angle) * speed - 2;
+          this.gravity = 0.14;
+          this.decay = Math.random() * 0.015 + 0.012;
+        } else {
+          this.vx = (Math.random() - 0.5) * 1.1;
+          this.vy = Math.random() * 1.6 + 0.9;
+          this.gravity = 0;
+          this.decay = 0;
+        }
+
+        this.alpha = 1;
+        this.rotation = Math.random() * Math.PI * 2;
+        this.rotationSpeed = (Math.random() - 0.5) * 0.04;
+        const palette = rainMode === 'sad' ? sadColors : heartColors;
+        this.color = palette[Math.floor(Math.random() * palette.length)];
+      }
+
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.vy += this.gravity;
+        this.rotation += this.rotationSpeed;
+
+        if (!this.isBurst) {
+          this.x += Math.sin(this.y * 0.02) * 0.45;
+        } else {
+          this.alpha -= this.decay;
+        }
+      }
+
+      draw() {
+        if (this.alpha <= 0) return;
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.rotation);
+        ctx.globalAlpha = Math.max(0, this.alpha);
+        ctx.fillStyle = this.color;
+
+        const s = this.size;
+        ctx.beginPath();
+        ctx.moveTo(0, s * 0.3);
+        ctx.bezierCurveTo(-s * 0.5, -s * 0.3, -s, s * 0.1, 0, s);
+        ctx.bezierCurveTo(s, s * 0.1, s * 0.5, -s * 0.3, 0, s * 0.3);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function spawnBurst(x, y, count = 22) {
+      for (let i = 0; i < count; i++) {
+        particles.push(new HeartParticle(x, y, true));
+      }
+    }
+
+    // Explosión de corazones en cada clic en cualquier parte de la pantalla
+    document.addEventListener('click', (e) => {
+      spawnBurst(e.clientX, e.clientY, 16);
+    });
+
+    function animateHearts() {
+      ctx.clearRect(0, 0, width, height);
+
+      // Lluvia continua
+      const spawnChance = rainMode === 'intense' ? 0.55 : 0.18;
+      if (Math.random() < spawnChance) {
+        particles.push(new HeartParticle());
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.update();
+        p.draw();
+        if (p.alpha <= 0 || p.y > height + 40) {
+          particles.splice(i, 1);
+        }
+      }
+      requestAnimationFrame(animateHearts);
+    }
+    animateHearts();
+
+    // --- 3. NAVEGACIÓN ENTRE ETAPAS ---
+    const stepEnvelope = document.getElementById('step-envelope');
+    const stepPoem = document.getElementById('step-poem');
+    const stepProposal = document.getElementById('step-proposal');
+    const envelopeBox = document.getElementById('envelope-box');
+    const openBtn = document.getElementById('open-btn');
+    const nextStoryBtn = document.getElementById('next-story-btn');
+    const yesBtn = document.getElementById('yes-btn');
+    const noBtn = document.getElementById('no-btn');
+    const finalMessage = document.getElementById('final-message');
+    const decisionButtons = document.getElementById('decision-buttons');
+
+    function openLetter() {
+      playMusic();
+      envelopeBox.classList.add('open');
+      spawnBurst(window.innerWidth / 2, window.innerHeight / 2, 45);
+
+      setTimeout(() => {
+        stepEnvelope.style.display = 'none';
+        stepPoem.classList.add('active');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }, 650);
+    }
+
+    envelopeBox.addEventListener('click', openLetter);
+    openBtn.addEventListener('click', openLetter);
+
+    nextStoryBtn.addEventListener('click', (e) => {
+      spawnBurst(e.clientX, e.clientY, 40);
+      stepPoem.classList.remove('active');
+      stepProposal.classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    // Opción SÍ ACEPTO
+    yesBtn.addEventListener('click', () => {
+      document.body.classList.remove('sad-mode');
+      rainMode = 'intense';
+      decisionButtons.style.display = 'none';
+
+      // Explosión masiva de corazones en cadena
+      for (let i = 0; i < 6; i++) {
+        setTimeout(() => {
+          spawnBurst(
+            Math.random() * width * 0.8 + width * 0.1,
+            Math.random() * height * 0.6 + height * 0.2,
+            45
+          );
+        }, i * 240);
+      }
+
+      finalMessage.className = 'final-response yes-state';
+      finalMessage.innerHTML = `
+        <h3>¡Sabía que dirías que sí, mi amor! ❤️✨</h3>
+        <p>
+          Gracias por la oportunidad. Te prometo que no te voy a decepcionar ni como dúo ni como pareja. Vamos por todas las partidas y por toda una vida juntos.
+        </p>
+      `;
+    });
+
+    // Opción NO ACEPTO
+    noBtn.addEventListener('click', () => {
+      rainMode = 'sad';
+      document.body.classList.add('sad-mode');
+      decisionButtons.style.display = 'none';
+
+      finalMessage.className = 'final-response no-state';
+      finalMessage.innerHTML = `
+        <h3>Entiendo... 💔</h3>
+        <p>
+          Me duele un poquito el corazón, pero respeto tu decisión y siempre te voy a desear lo mejor. Aquí seguiré si algún día quieres volver a hacer dúo.
+        </p>
+      `;
+    });
+  </script>
+</body>
+</html>
